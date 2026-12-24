@@ -1,12 +1,13 @@
-# Locket config 1.0.1
+# Locket config 1.0.3
 
 Gói cấu hình tĩnh cho app proxy trên iPhone, dùng với Locket. Toàn bộ gói là file
 text đọc được; không có bước build, không dependency, không script tự cập nhật,
 không cần GitHub Token, mật khẩu hay quyền quản trị tài khoản của bạn.
 
-- Phiên bản: **1.0.1**
-- Ngày xuất: 2026-12-21
-- Hosting: **GitHub Raw**, repository `daiho007/locket-config`, khoá theo **commit SHA**
+- Phiên bản: **1.0.3**
+- Ngày xuất: 2026-12-24
+- Thay đổi 1.0.3: xem `README-FIX.md` và `CHANGELOG.md`
+- Hosting: **GitHub Raw**, repository `hodaiduong/locket-config`, khoá theo **commit SHA**
 - Không dùng GitHub Pages, không `CNAME`, không tên miền riêng
 - Script: JavaScript ES5, chạy trong app proxy trên máy
 - Không có Root CA, không có private key, không có token trong gói
@@ -87,7 +88,7 @@ hai hostname, và chỉ sửa nội dung JSON mà app sẽ đọc.
 
 ### Nguồn script
 
-- `script-path` trỏ tới `raw.githubusercontent.com/daiho007/locket-config/<commit
+- `script-path` trỏ tới `raw.githubusercontent.com/hodaiduong/locket-config/<commit
   SHA>/js/...`. Không có host nào khác.
 
 ---
@@ -148,7 +149,7 @@ không đưa body lớn hơn vào script.
 
 ### Bước 1 - đưa mã nguồn lên GitHub (bạn tự làm)
 
-1. Tạo repository **public** tên `locket-config` dưới tài khoản `daiho007`
+1. Tạo repository **public** tên `locket-config` dưới tài khoản `hodaiduong`
    (hoặc đổi owner trong `.conf` nếu bạn dùng tài khoản khác).
 2. Giải nén gói này, đặt toàn bộ nội dung vào nhánh `main`, commit, push.
 3. Không cần bật Pages, không cần thêm DNS, không cần tên miền.
@@ -180,7 +181,7 @@ chạy lại `pin-version.sh` với SHA mới.
 Cách A, dán URL raw của file `.conf` đã pin:
 
 ```
-https://raw.githubusercontent.com/daiho007/locket-config/<commit-sha>/configs/pinned/locket.conf
+https://raw.githubusercontent.com/hodaiduong/locket-config/<commit-sha>/configs/pinned/locket.conf
 ```
 
 - **Shadowrocket**: dấu **+** → Type **Config** → dán URL → Save → chọn config → **Use**.

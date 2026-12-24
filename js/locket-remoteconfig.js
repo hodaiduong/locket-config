@@ -1,7 +1,7 @@
 // ============================================================
 //  Locket - Remote Config response rewrite
 //  File:    js/locket-remoteconfig.js
-//  Version: 1.0.1
+//  Version: 1.0.3
 //  Host:    firebaseremoteconfig.googleapis.com
 //
 //  WHAT THIS SCRIPT DOES
@@ -45,11 +45,11 @@
 //      enabled. Nothing is granted on Google / Locket servers.
 // ============================================================
 
-var SCRIPT_VERSION = "1.0.1";
+var SCRIPT_VERSION = "1.0.3";
 
 var TARGET_HOST = "firebaseremoteconfig.googleapis.com";
 var TARGET_PREFIX = "https://" + TARGET_HOST + "/";
-var UA_PATTERN = /^(?:Locket|com\.locketcamera)(?:[\/\s-]|$)/i;
+var UA_PATTERN = /\bLocket|com\.locketcamera/i;
 
 var MAX_BODY_CHARS = 262144;
 var MAX_RUNTIME_MS = 800;

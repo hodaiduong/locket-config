@@ -1,3 +1,14 @@
+## 1.0.3 — 2026-12-24
+
+Ba sửa đổi nhỏ, không thêm khoá nào, không đổi mục đích script.
+
+| # | Thay đổi | Lý do |
+|---|---|---|
+| 1 | `[Header Rewrite]` xoá `If-None-Match` trên request tới `firebaseremoteconfig.googleapis.com` | App giữ ETag cũ và gửi kèm, Google trả `304` không có body → script không có gì để sửa. Mục 1.0.1 chỉ xoá ETag của RevenueCat, thiếu cái này. |
+| 2 | `UA_PATTERN` đổi thành `/\bLocket|com\.locketcamera/i` | Bản 1.0.2 siết quá tay (`^Locket/(...)`): UA kiểu `LocketCamera/1.0` sẽ hụt. Bản này chặn `NotLocket` (không có biên từ) nhưng vẫn nhận `Locket`, `LocketCamera`, `Locket-iOS/...`, `com.locketcamera...`. |
+| 3 | `tools/pin-version.sh` sinh thêm cặp `.conf` dùng `cdn.jsdelivr.net/gh/hodaiduong/locket-config@<sha>/...` | Mạng VN hay chặn `raw.githubusercontent.com`; script không tải được thì không Gold. |
+| 4 | README: sửa owner `daiho007` → `hodaiduong` (4 chỗ còn sót) | Tránh copy sai URL |
+
 # CHANGELOG
 
 ## 1.0.1 — 2026-12-21

@@ -1,7 +1,7 @@
 // ============================================================
 //  Locket - RevenueCat customer info rewrite
 //  File:    js/locket-revenuecat.js
-//  Version: 1.0.1
+//  Version: 1.0.3
 //  Host:    api.revenuecat.com
 //
 //  WHAT THIS SCRIPT DOES
@@ -41,13 +41,13 @@
 //      re-check later; see README section "Giới hạn".
 // ============================================================
 
-var SCRIPT_VERSION = "1.0.1";
+var SCRIPT_VERSION = "1.0.3";
 
 var TARGET_HOST = "api.revenuecat.com";
 var TARGET_PREFIX = "https://" + TARGET_HOST + "/";
 var PATH_PATTERN = /^https:\/\/api\.revenuecat\.com\/v1\/(receipts|subscribers\/[^\/?]+)(\?.*)?$/;
 
-var UA_PATTERN = /^(?:Locket|com\.locketcamera)(?:[\/\s-]|$)/i;
+var UA_PATTERN = /\bLocket|com\.locketcamera/i;
 var ENTITLEMENT_ID = "Gold";
 var FAR_FUTURE = "2099-01-09T01:04:17Z";
 

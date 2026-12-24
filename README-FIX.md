@@ -1,78 +1,119 @@
-# Locket config — bản sửa (1.0.2-fix)
+# Locket config — bản sửa 1.0.3
 
-Ngày: 2026-12-23 · Dựa trên repo `hodaiduong/locket-config` (HEAD `38530df72cc3bd8a5ab4a282db9ef8c7b21e37fd`)
+Ngày: 2026-12-24 · dựa trên `hodaiduong/locket-config` (main, commit `6397bd5`, 16:14 24-12 giờ VN)
 
-## 1. Vì sao chưa lên Gold — tìm ra 2 lỗi chặn script
+---
 
-| # | Lỗi | Hệ quả |
-|---|-----|--------|
-| 1 | `.conf` trỏ `raw.githubusercontent.com/**daiho007**/locket-config/...` — repo thật giờ là `hodaiduong/locket-config`. Link raw của `daiho007` trả **404** (GitHub chỉ redirect trên web, raw không redirect). | Script không tải được |
-| 2 | Trong 2 file `.conf` vẫn còn nguyên `__COMMIT_SHA__` (chưa chạy `tools/pin-version.sh`). | URL chứa `__COMMIT_SHA__` → **404** |
+## 1. Trong repo đang có gì (mình đã soi lại main hôm nay)
 
-Cả 2 lỗi đều làm Shadowrocket không tải được script → response Remote Config / RevenueCat trả nguyên bản gốc → app không thấy Gold.
+| Thứ | Trạng thái |
+|---|---|
+| `js/locket-remoteconfig.js`, `js/locket-revenuecat.js` | Đã upload bản siết UA lúc 16:13–16:14 hôm nay, main = bản đó ✅ |
+| `configs/*.conf` | **Vẫn pin SHA cũ `38530df72c...`** → điện thoại tải về đúng 2 file JS **cũ** (chưa siết UA) |
+| `configs/pinned/` | **Không có trong repo** → bạn chưa chạy `sh tools/pin-version.sh <sha>` |
+| `VERSION`, `SHA256SUMS.txt` | Còn là 1.0.1, checksum không khớp file JS mới → `sh tools/verify.sh` sẽ fail |
+| README | Còn 4 chỗ ghi owner `daiho007` (sai) — bản này đã sửa hết |
 
-Đã kiểm tra: link raw với đúng owner + đúng SHA trả 200 và khớp SHA256SUMS của repo:
-- https://raw.githubusercontent.com/hodaiduong/locket-config/38530df72cc3bd8a5ab4a282db9ef8c7b21e37fd/js/locket-remoteconfig.js (8289 bytes, 200)
-- https://raw.githubusercontent.com/hodaiduong/locket-config/38530df72cc3bd8a5ab4a282db9ef8c7b21e37fd/js/locket-revenuecat.js (6527 bytes, 200)
+Tức là: **default branch có code mới, nhưng cái .conf bạn import vẫn trỏ về commit cũ**.
+Chỉ cần commit mới → pin lại → import lại là phần đó xong.
 
-## 2. Cách áp dụng (dùng ngay)
+---
 
-1. Import file `configs/locket-mitm-on.conf` (đã pin SHA thật, `enable = true`).
-2. Trong Shadowrocket: cài CA của Shadowrocket → Cài đặt chung → Giới thiệu → Cài đặt chứng chỉ tin cậy → bật **Full Trust** cho chứng chỉ Shadowrocket.
-3. Tắt hẳn Locket (vuốt khỏi đa nhiệm) rồi mở lại. Không ăn thì xoá app cài lại.
-4. Kiểm tra nhanh: mở Safari 2 link raw ở trên — phải hiện ra mã JS, không phải trang trắng/404.
+## 2. Vì sao vẫn chưa lên Gold — nghi can số 1 (đã sửa trong 1.0.3)
 
-> Nếu Safari mở link raw mà trắng/không tải (mạng VN hay chặn `raw.githubusercontent.com`): đó là lý do thứ 3 phải xử lý. Khi đó đổi `script-path=` sang chỗ host khác (ví dụ host zaka-net đang chạy) — nói mình để đưa 2 file JS mới lên đó.
+**Thiếu `header-del If-None-Match` cho `firebaseremoteconfig.googleapis.com`.**
 
-## 3. Về vấn đề bảo mật (mục 3.1 bạn gửi)
+Firebase Remote Config SDK lưu ETag của lần fetch trước, lần sau gửi kèm `If-None-Match`.
+Google thấy ETag còn khớp → trả **`304 Not Modified`, không có body**.
+Script chỉ chạy khi status = 200 và có body → **304 đi thẳng về app**, app dùng lại cấu hình cũ (Gold = tắt) → không bao giờ lên Gold, dù script tải được, CA đã tin cậy, MITM đã bật.
 
-**Lỗi:** kiểm tra UA quá lỏng — `ua.indexOf("Locket") !== -1`. Nghĩa là bất kỳ app nào có chữ "Locket" ở bất kỳ đâu trong User-Agent (kể cả tên kiểu `NotLocket/1`) cũng lọt vào và response của app đó bị script sửa.
-
-**Đã siết trong `js/` của gói này** (cả 2 script):
-```js
-var UA_PATTERN = /^(?:Locket|com\.locketcamera)(?:[\/\s-]|$)/i;
-...
-if (!UA_PATTERN.test(String(ua).trim())) { passThrough(raw); return; }
-```
-UA phải **bắt đầu bằng** `Locket/…` (hoặc `com.locketcamera/…`), không còn khớp giữa chuỗi.
-
-Lưu ý: bản `configs/locket-mitm-on.conf` đang pin vào SHA **38530df** — tức bản JS **cũ** (chưa siết UA) vì repo chưa có bản mới. Muốn dùng bản đã siết UA thì làm thêm bước 4 bên dưới (commit rồi pin lại).
-
-## 4. Đưa bản siết UA lên GitHub (tuỳ chọn, nên làm)
-
-```sh
-# copy js/locket-remoteconfig.js và js/locket-revenuecat.js vào repo, rồi:
-git add js && git commit -m "siết kiểm tra User-Agent" && git push
-SHA=$(git ls-remote https://github.com/hodaiduong/locket-config.git HEAD | cut -f1)
-sh tools/pin-version.sh "$SHA"     # sinh configs/pinned/*.conf với SHA mới
-# import configs/pinned/locket-mitm-on.conf
-```
-`tools/pin-version.sh` trong gói này đã sửa owner `hodaiduong` (bản gốc vẫn in `daiho007`).
-
-Nếu sau khi siết UA mà Locket **lại không lên Gold**: UA thật của Locket có thể khác dạng mình đoán. Mở log request `firebaseremoteconfig.googleapis.com` trong Shadowrocket, xem `User-Agent` rồi chỉnh `UA_PATTERN` cho khớp (hoặc gửi mình xem).
-
-## 5. MITM bật liên tục thì sao?
-
-- Chỉ 2 hostname bị giải mã: `firebaseremoteconfig.googleapis.com` và `api.revenuecat.com`. `[Rule] FINAL,DIRECT` → toàn bộ traffic khác đi thẳng, không qua proxy.
-- App khác có dùng RevenueCat: script thấy UA không phải Locket → trả nguyên body, không sửa gì.
-- Tác động phụ duy nhất với app khác: `[Header Rewrite]` xoá `x-revenuecat-etag` áp cho mọi request `api.revenuecat.com/.../receipts|subscribers` → server trả full body thay vì 304 (tải nhiều hơn chút, không lỗi, không đổi nội dung).
-- Rủi ro thật cần biết: chứng chỉ CA của Shadowrocket phải được bật tin cậy toàn hệ thống → bất kỳ profile/proxy nào bạn import sau này cũng có thể dùng CA đó để giải mã các host nó khai báo. Vì việc này chỉ mở đúng 2 host nên rủi ro thấp; muốn gọn thì tắt MITM khi không dùng Locket.
-- Đừng chia sẻ file CA/private key của Shadowrocket (gói này không chứa CA).
-- Tốn pin: nhẹ, vì không đổi DNS, không bắt traffic ngoài 2 host.
-
-**Kết luận:** bật liên tục ổn, chấp nhận được — miễn là `hostname` giữ đúng 2 host như config này.
-
-## 6. File trong gói
+Bản 1.0.1 chỉ xoá `x-revenuecat-etag` của RevenueCat, quên đúng cái này của Firebase RC.
+1.0.3 thêm:
 
 ```
-locket-fix/
-├── README-FIX.md
-├── configs/
-│   ├── locket-mitm-on.conf   → đã sửa owner + pin SHA thật, MITM bật
-│   └── locket.conf           → như trên nhưng MITM tắt (mặc định an toàn)
-├── js/
-│   ├── locket-remoteconfig.js → bản đã siết kiểm tra UA
-│   └── locket-revenuecat.js   → bản đã siết kiểm tra UA
-└── tools/
-    └── pin-version.sh         → đã sửa owner thành hodaiduong
+http-request '^https?://firebaseremoteconfig\.googleapis\.com/.+' header-del If-None-Match
+http-request '^https?://firebaseremoteconfig\.googleapis\.com/.+' header-del if-none-match
 ```
+
+## 3. Nghi can số 2: `raw.githubusercontent.com` bị ISP chặn
+
+Mạng VN nhiều nhà chặn host này. Script không tải được → không chạy gì cả.
+**Cách kiểm 10 giây:** mở Safari trên iPhone 1 trong 2 link sau, phải **hiện ra mã JS**, không phải trang trắng / lỗi:
+
+- https://raw.githubusercontent.com/hodaiduong/locket-config/6397bd5637d3125eb025c030fd93042e696c03d3/js/locket-remoteconfig.js
+- https://cdn.jsdelivr.net/gh/hodaiduong/locket-config@6397bd5637d3125eb025c030fd93042e696c03d3/js/locket-remoteconfig.js
+
+Link đầu trắng → dùng link thứ hai. Gói này đã có sẵn cặp conf jsDelivr:
+`configs/pinned/locket-mitm-on-jsd.conf`.
+
+## 4. Nghi can số 3: app còn cache Remote Config / RevenueCat cũ
+
+Sau khi sửa xong mà mở app vẫn chưa Gold:
+**xoá hẳn app Locket rồi cài lại** (không chỉ vuốt khỏi đa nhiệm — cache Remote Config nằm trong bộ nhớ app, chỉ cài lại mới chắc chắn fetch mới từ đầu).
+Lần mở đầu tiên sau khi cài lại phải có proxy chạy + MITM bật + CA Full Trust.
+
+## 5. Nghi can số 4: CA / MITM
+
+- Shadowrocket → Cài đặt chung → Giới thiệu → **Cài đặt chứng chỉ tin cậy** → bật **Full Trust** cho chứng chỉ Shadowrocket.
+- Trong app: MITM đang bật.
+- Kiểm trong **log Shadowrocket**: phải thấy dòng request `firebaseremoteconfig.googleapis.com/...` trả **200** (nếu thấy **304** = chưa áp conf mới) và `api.revenuecat.com/v1/subscribers/...` trả 200.
+
+---
+
+## 6. Đã sửa gì trong 1.0.3
+
+| # | Thay đổi | Lý do |
+|---|---|---|
+| 1 | Xoá `If-None-Match` trên request Firebase RC (`[Header Rewrite]`) | Ép Google trả body 200 để script sửa được (mục 2) |
+| 2 | UA đổi về `/\\bLocket|com\\.locketcamera/i` | Bản 1.0.2 siết quá tay: `^Locket/` hụt UA kiểu `LocketCamera/1.0`, `Locket-iOS/...` → script bỏ qua toàn bộ request của Locket. Bản này chặn `NotLocket` mà vẫn bắt đúng app |
+| 3 | `tools/pin-version.sh` sinh thêm 2 conf jsDelivr | Fallback khi raw bị chặn |
+| 4 | README sửa `daiho007` → `hodaiduong` | 4 chỗ sai owner |
+
+Không thêm khoá nào, không thêm host nào, không gửi dữ liệu đi đâu, không log/không lưu gì.
+
+---
+
+## 7. Làm theo thứ tự này
+
+**Bước 1 — đẩy lên repo** (GitHub web, kéo cả thư mục thay cho bản cũ):
+- `js/locket-remoteconfig.js`
+- `js/locket-revenuecat.js`
+- `configs/locket.conf`
+- `configs/locket-mitm-on.conf`
+- `tools/pin-version.sh`
+- `VERSION`, `CHANGELOG.md`, `README.md`, `README-FIX.md`, `SHA256SUMS.txt`
+
+**Bước 2 — lấy commit SHA** của commit vừa tạo (đủ 40 ký tự) rồi chạy trên máy tính (trong thư mục gói):
+
+```
+sh tools/pin-version.sh <commit-sha>
+```
+
+→ sinh 4 file trong `configs/pinned/`:
+- `locket-mitm-on.conf` (raw) ← import file này
+- `locket-mitm-on-jsd.conf` (jsDelivr) ← dùng nếu raw bị chặn
+- `locket.conf`, `locket-jsd.conf` (MITM tắt)
+
+**Bước 3 — import vào Shadowrocket** file `configs/pinned/locket-mitm-on.conf` (hoặc bản `-jsd`).
+
+> Muốn thử ngay trước khi push? Cứ import luôn `configs/pinned/locket-mitm-on.conf` trong gói này — nó đã trỏ `6397bd5` (main **hiện tại** của repo) và đã có dòng xoá `If-None-Match`. Chỉ thiếu mỗi phần UA nới; hết Gold thì push rồi pin lại.
+
+**Bước 4 — CA**: cài chứng chỉ Shadowrocket nếu chưa, bật Full Trust.
+
+**Bước 5 — xoá app Locket, cài lại**, mở khi proxy đang chạy.
+
+**Bước 6 — kiểm log Shadowrocket**:
+- `firebaseremoteconfig...` → **200** (không phải 304)
+- `api.revenuecat.com/v1/subscribers/...` → **200**
+- thấy 2 dòng script `locket_remote_config`, `locket_revenuecat` chạy (nếu Shadowrocket có hiện)
+
+Vẫn không Gold thì gửi mình: ảnh chụp **log Shadowrocket** (mấy dòng của 2 host trên) + **User-Agent** app gửi — mình sẽ biết đúng nó lệch ở đâu chứ không đoán nữa.
+
+---
+
+## 8. Ghi chú bảo mật (mày lo lúc trước)
+
+- UA check: chặn `NotLocket` (bản 1.0.2), nhưng vẫn nhận `Locket`, `LocketCamera/…`, `Locket-iOS/…`, `com.locketcamera…` — không hụt app thật.
+- Chỉ đúng 2 hostname bị giải mã (`firebaseremoteconfig.googleapis.com`, `api.revenuecat.com`), mọi thứ khác `FINAL,DIRECT`.
+- Gói không kèm CA, không kèm key, không log, không lưu, không gọi mạng từ script.
+- Đừng chia sẻ chứng chỉ CA của Shadowrocket cho ai; ai có CA đó mới giải mã được traffic của mày.
